@@ -1,4 +1,4 @@
-# AccessFlow — Functional & Non-Functional Specification
+# AccessFlow: Functional & Non-Functional Specification
 
 Source of truth for *what* the product does. `README.md` holds the brief and rationale; this file holds testable requirements. Where they differ, this file and the other `docs/*.md` files win for implementation.
 

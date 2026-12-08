@@ -1,7 +1,10 @@
-# AccessFlow — WebIntentOS Hackathon Project Brief & Build Context
+# AccessFlow: WebIntentOS Hackathon Project Brief & Build Context
+
+> **Documentation map.** This file is the product brief. Detailed design lives in: [spec-doc.md](spec-doc.md) (requirements, roles), [system-design.md](system-design.md) (architecture, state machines, executor), [database-design.md](database-design.md) (schema, RLS), [api-spec.md](api-spec.md) (endpoints), [ai-orchestration.md](ai-orchestration.md) (LLM layer, planner, eval), [implementation-plan.md](implementation-plan.md) (phases, scripts, status), [demo-and-deployment.md](demo-and-deployment.md) (setup, demo script, Docker, hosting), [competitive-review.md](competitive-review.md) (peer repo review).
+
 
 > **Hackathon:** SpectoV SNH'26  
-> **Problem statement:** SNH-WD-05 — WebIntentOS: Intent-Based Web Navigation  
+> **Problem statement:** SNH-WD-05: WebIntentOS: Intent-Based Web Navigation  
 > **Project name:** AccessFlow  
 > **Document purpose:** Product brief, challenge interpretation, proposed architecture, implementation requirements, examples, and build instructions for Claude.
 
@@ -13,8 +16,8 @@ Treat this README as the primary product context for designing and implementing 
 
 It contains two kinds of information:
 
-1. **Hackathon requirements** — capabilities explicitly described by the WD-05 problem statement. These must be addressed in the solution.
-2. **Our proposed product and engineering decisions** — the AccessFlow concept, transaction-analytics demonstration domain, suggested architecture, stack, data model, and build sequence. These are our implementation choices, not additional official hackathon rules.
+1. **Hackathon requirements**: capabilities explicitly described by the WD-05 problem statement. These must be addressed in the solution.
+2. **Our proposed product and engineering decisions**, the AccessFlow concept, transaction-analytics demonstration domain, suggested architecture, stack, data model, and build sequence. These are our implementation choices, not additional official hackathon rules.
 
 Do not confuse a proposed implementation detail with a mandatory hackathon requirement. Where a decision is open, inspect the existing repository, assess the trade-offs, and document the choice before introducing unnecessary complexity.
 
@@ -22,7 +25,7 @@ Do not confuse a proposed implementation detail with a mandatory hackathon requi
 
 ---
 
-# 1. Official Problem Statement — SNH-WD-05
+# 1. Official Problem Statement: SNH-WD-05
 
 ## WebIntentOS: Intent-Based Web Navigation
 
@@ -82,19 +85,19 @@ The WD-05 brief explicitly calls for:
 
 ### 1.4 Example Use Cases from the Problem Statement
 
-**Example A — Product comparison**
+**Example A: Product comparison**
 
 User: “I need to compare these three products.”
 
 The platform should identify the products, retrieve comparable attributes, calculate or organize differences, and present a comparison without requiring the user to manually navigate through multiple product pages.
 
-**Example B — Payment investigation**
+**Example B: Payment investigation**
 
 User: “Find why this payment failed.”
 
 The platform should locate the relevant payment, retrieve the related status and failure information that the user is authorized to see, and present an evidence-based explanation. It must not invent a cause when the available data does not establish one.
 
-**Example C — Report preparation**
+**Example C: Report preparation**
 
 User: “Prepare this report using last month's data.”
 
@@ -114,7 +117,7 @@ A functional application demonstrating:
 
 A successful submission should demonstrate a complete journey from a user's objective to actual, verified application outcomes.
 
-### 1.6 Coverage Map — Official Capability → Our Feature → What a Judge Sees
+### 1.6 Coverage Map: Official Capability → Our Feature → What a Judge Sees
 
 | Official capability | AccessFlow requirement | Judge-visible evidence |
 |---|---|---|
@@ -130,24 +133,24 @@ A successful submission should demonstrate a complete journey from a user's obje
 
 # 2. Our Findings and Decisions from the Discussion
 
-## 2.1 Selected Problem Statement: WD-05 — WebIntentOS
+## 2.1 Selected Problem Statement: WD-05: WebIntentOS
 
 We compared all five web problem statements and selected WD-05 as the strongest direction for this project.
 
 | Problem statement | Our assessment | Decision |
 |---|---|---|
-| WD-01 — StateSync | Strong distributed-state and offline engineering challenge, but a compelling product demonstration would require substantial workflow-state complexity. | Not selected |
-| WD-02 — WebMorph | Strong potential for adaptive, personalized, and accessible interfaces. This is the closest alternative and can inform a secondary AccessFlow feature. | Second choice |
-| WD-03 — DataShadow | Strong privacy and browser-computation challenge, but its value may be harder to communicate in a short live demonstration. | Not selected |
-| WD-04 — WebPulse | Interesting predictive-network and offline challenge, but credible prediction and measurable benefits add implementation risk. | Not selected |
-| **WD-05 — WebIntentOS** | Combines practical AI, full-stack development, workflow orchestration, permissions, API execution, verification, and recovery in one demonstrable product. | **Selected** |
+| WD-01: StateSync | Strong distributed-state and offline engineering challenge, but a compelling product demonstration would require substantial workflow-state complexity. | Not selected |
+| WD-02: WebMorph | Strong potential for adaptive, personalized, and accessible interfaces. This is the closest alternative and can inform a secondary AccessFlow feature. | Second choice |
+| WD-03: DataShadow | Strong privacy and browser-computation challenge, but its value may be harder to communicate in a short live demonstration. | Not selected |
+| WD-04: WebPulse | Interesting predictive-network and offline challenge, but credible prediction and measurable benefits add implementation risk. | Not selected |
+| **WD-05: WebIntentOS** | Combines practical AI, full-stack development, workflow orchestration, permissions, API execution, verification, and recovery in one demonstrable product. | **Selected** |
 
 ## 2.2 Why WD-05 Was Chosen
 
 The decision is based on the following considerations:
 
 - **Technical depth:** It provides opportunities to demonstrate frontend, backend, database, API, AI integration, authorization, and workflow-engineering skills.
-- **Practical AI:** AI has a defined job—interpreting intent and proposing structured plans—rather than being added only as a conversational feature.
+- **Practical AI:** AI has a defined job-interpreting intent and proposing structured plans-rather than being added only as a conversational feature.
 - **Real execution:** The application must manipulate real application data through controlled operations.
 - **Engineering quality:** Permissions, verification, error handling, and auditability create meaningful engineering problems to solve.
 - **Product potential:** The same core architecture can later support other application domains and integrations.
@@ -161,7 +164,7 @@ The proposed product is **AccessFlow**: an intent-driven application interaction
 
 The initial demonstration domain will be a **payments and sales operations console** (Payments, Products/Sales, Reports screens) built on seeded data. It was selected because one small, coherent app lets us demonstrate **all three official example goals**: compare products, find why a payment failed, and prepare a report from last month's data. It also supports easy-to-understand, measurable workflows such as filtering failed transactions, grouping failure reasons, calculating metrics, and generating reports.
 
-The first version should be a coherent application with a small set of working operations—not a broad automation platform with many unfinished integrations.
+The first version should be a coherent application with a small set of working operations-not a broad automation platform with many unfinished integrations.
 
 ## 2.4 SpectoV Alignment: Findings and Caveat
 
@@ -188,7 +191,7 @@ AccessFlow must not become:
 
 ---
 
-# 3. Product Definition — AccessFlow
+# 3. Product Definition: AccessFlow
 
 ## 3.1 Product Summary
 
@@ -264,7 +267,7 @@ A narrow, reliable system that handles a few workflows end to end is preferable 
 
 The following requirements translate the WD-05 brief into implementable behaviors.
 
-## FR-01 — Intent Input
+## FR-01: Intent Input
 
 The user must be able to enter an objective in ordinary language.
 
@@ -275,7 +278,7 @@ Acceptance criteria:
 - The UI provides a few example prompts.
 - The system preserves the original request for history and debugging.
 
-## FR-02 — Intent Interpretation
+## FR-02: Intent Interpretation
 
 The system must convert the request into a structured representation.
 
@@ -297,7 +300,7 @@ Acceptance criteria:
 - Ambiguous requests produce a clarification question when the missing detail materially affects execution.
 - Untrusted model output is never executed directly.
 
-## FR-03 — Workflow Generation
+## FR-03: Workflow Generation
 
 The system must create a sequence or directed graph of registered operations.
 
@@ -320,7 +323,7 @@ Acceptance criteria:
 - The plan does not contain arbitrary executable code.
 - The system can explain the purpose of each step in user-friendly language.
 
-## FR-04 — Permission Validation
+## FR-04: Permission Validation
 
 The backend must validate authorization for every operation.
 
@@ -334,7 +337,7 @@ Acceptance criteria:
 - The approver must be a different authenticated user from the requester (maker–checker) unless policy explicitly allows self-approval. An approval is bound to the exact step input and is void if the scope changes.
 - The audit history records blocked and approved operations.
 
-## FR-05 — Application/API Execution
+## FR-05: Application/API Execution
 
 The application must execute the workflow against actual application functionality.
 
@@ -347,7 +350,7 @@ Acceptance criteria:
 - Tool results are returned in typed, structured form.
 - The system does not fake results to make a demo appear successful.
 
-## FR-06 — State Verification
+## FR-06: State Verification
 
 The system must verify whether each operation achieved its intended result.
 
@@ -358,7 +361,7 @@ Acceptance criteria:
 - Failed or incomplete outcomes are represented accurately.
 - A workflow is only marked completed when its required steps have reached verified terminal states.
 
-## FR-07 — Failure Handling and Recovery
+## FR-07: Failure Handling and Recovery
 
 The system must identify and handle failures.
 
@@ -372,7 +375,7 @@ Acceptance criteria:
 - The user is asked for clarification or approval when the system cannot safely continue.
 - The UI communicates partial completion honestly.
 
-## FR-08 — Auditable Action History
+## FR-08: Auditable Action History
 
 Users must be able to inspect what the system did.
 
@@ -388,7 +391,7 @@ Acceptance criteria:
 
 Avoid storing secrets or unnecessary sensitive data in logs. Apply appropriate access controls to audit records.
 
-## FR-09 — Accessible and Understandable Interaction
+## FR-09: Accessible and Understandable Interaction
 
 Accessibility is a proposed product differentiator and should be included where feasible without compromising the core WD-05 implementation.
 
@@ -402,7 +405,7 @@ Acceptance criteria:
 - Text and controls have sufficient contrast.
 - Reduced-motion preferences are respected where animations are used.
 
-## FR-10 — Adaptive Task Interface (Optional Differentiator)
+## FR-10: Adaptive Task Interface (Optional Differentiator)
 
 Use the task context to prioritize the most relevant information and controls.
 
@@ -410,7 +413,7 @@ For example, a failed-payment investigation should foreground the payment, relat
 
 This is a secondary feature inspired by WD-02. Do not let it delay the WD-05 execution requirements.
 
-## FR-11 — Shortest Valid Workflow (Core)
+## FR-11: Shortest Valid Workflow (Core)
 
 The official brief asks for the *shortest valid* interaction workflow. This must be a mechanism, not a slogan.
 
@@ -424,7 +427,7 @@ Acceptance criteria:
 - Unit tests assert the exact minimal plan for each fixture intent.
 - A plan containing a redundant step fails validation.
 
-## FR-12 — Real Application State Manipulation (Core)
+## FR-12: Real Application State Manipulation (Core)
 
 "Not a chatbot overlay" means the application itself changes, not only an answer panel.
 
@@ -438,7 +441,7 @@ Acceptance criteria:
 - After the primary demo prompt, the Payments screen shows the failed-transaction list whose count matches the report.
 - A UI-context ID the user cannot access is rejected and audited.
 
-## FR-13 — Clarification and Replanning (Core)
+## FR-13: Clarification and Replanning (Core)
 
 - When a parameter that materially affects execution is missing or ambiguous (e.g. "this payment" with none selected, "these products" unspecified), the workflow enters `AWAITING_CLARIFICATION` with a specific question and options drawn from data the user is authorized to see.
 - The answer resumes planning. Steps that already succeeded are not re-run.
@@ -450,11 +453,11 @@ Acceptance criteria:
 
 ---
 
-# 5. Required Architecture — Proposed AccessFlow Design
+# 5. Required Architecture: Proposed AccessFlow Design
 
 The hackathon requires the capabilities described in Section 1. The architecture below is our proposed way to implement them.
 
-## 5.0 Core Idea — The Application as an Action Graph
+## 5.0 Core Idea: The Application as an Action Graph
 
 The official brief describes the problem as a path users must walk by hand: menu → page → search → filter → navigate → export. AccessFlow models that path as data, then finds a shorter one.
 
@@ -746,7 +749,7 @@ type ToolDefinition<Input, Output> = {
 
 The following examples define the intended behavior of the product. The product implements every scenario below end to end.
 
-## 6.1 Primary Demo — Investigate Failed Transactions
+## 6.1 Primary Demo: Investigate Failed Transactions
 
 **User request:**
 
@@ -1142,7 +1145,7 @@ Exact routes may change based on the chosen framework. The API should provide eq
 | `POST` | `/api/workflows/:id/reject` | Record a rejection |
 | `POST` | `/api/workflows/:id/clarify` | Answer a clarification question and resume planning |
 | `POST` | `/api/workflows/:id/steps/:stepId/retry` | Retry a failed step if its retry policy allows |
-| — | Supabase Realtime subscription on `workflow_steps` / `audit_events` | Live step status (no custom streaming endpoint; RLS still applies) |
+| - | Supabase Realtime subscription on `workflow_steps` / `audit_events` | Live step status (no custom streaming endpoint; RLS still applies) |
 | `POST` | `/api/workflows/:id/cancel` | Cancel a workflow where cancellation is still safe |
 | `GET` | `/api/workflows/:id/events` | Retrieve authorized execution events |
 | `GET` | `/api/reports/:id` | Retrieve a generated report |
@@ -1250,7 +1253,7 @@ This is a recommendation, not a fixed requirement. Prefer the existing repositor
 
 
 
-## 11.1 Web Development Track — Idea Submission Checklist
+## 11.1 Web Development Track, Idea Submission Checklist
 
 The following checklist maps AccessFlow to the technology and architecture fields requested for the **Web Development track idea submission**. It is written as the current proposed implementation plan, not as a claim that every service has already been selected, integrated, or deployed.
 
@@ -1340,54 +1343,56 @@ A user should be able to:
 
 ## 12.2 Acceptance Checklist
 
+_Verified 2026-12-06 against local Supabase: 30 unit/integration tests and 10 Playwright e2e tests pass; `[~]` = partly verified. Live OpenAI/Gemini/Ollama calls were not exercised (no keys/models available), only mocked failover and the offline parser (44-prompt eval)._
+
 ### Intent and planning
 
-- [ ] A natural-language request can be submitted.
-- [ ] The request is converted into validated structured intent.
-- [ ] Ambiguous or unsupported requests are handled honestly.
-- [ ] A workflow is generated from registered tools.
-- [ ] Dependencies and input parameters are validated.
-- [ ] The generated plan has no redundant steps (shortest-plan tests pass) and shows step count vs. a measured manual-path estimate.
-- [ ] A missing or ambiguous parameter triggers a specific clarification question, and the workflow resumes after the answer.
+- [x] A natural-language request can be submitted.
+- [x] The request is converted into validated structured intent.
+- [x] Ambiguous or unsupported requests are handled honestly.
+- [x] A workflow is generated from registered tools.
+- [x] Dependencies and input parameters are validated.
+- [x] The generated plan has no redundant steps (shortest-plan tests pass) and shows step count vs. a measured manual-path estimate.
+- [x] A missing or ambiguous parameter triggers a specific clarification question, and the workflow resumes after the answer.
 
 ### Permissions and execution
 
-- [ ] User authentication is implemented.
-- [ ] Permissions are enforced server-side.
-- [ ] Unauthorized actions are blocked.
-- [ ] Approval-required actions cannot run before approval.
-- [ ] Tools execute actual application operations.
-- [ ] Duplicate submissions do not create unsafe duplicate side effects.
-- [ ] At least one real write operation executes, is verified by read-back, and appears in the audit trail.
-- [ ] Approval comes from a different user than the requester.
+- [x] User authentication is implemented.
+- [x] Permissions are enforced server-side.
+- [x] Unauthorized actions are blocked.
+- [x] Approval-required actions cannot run before approval.
+- [x] Tools execute actual application operations.
+- [x] Duplicate submissions do not create unsafe duplicate side effects.
+- [x] At least one real write operation executes, is verified by read-back, and appears in the audit trail.
+- [x] Approval comes from a different user than the requester.
 
 ### Verification and recovery
 
-- [ ] Tool results are captured.
-- [ ] Important outcomes are verified.
-- [ ] Step and workflow statuses remain accurate.
-- [ ] Failures are visible and associated with the correct step.
-- [ ] Safe retry or recovery is implemented for at least one demonstrated failure case.
-- [ ] Partial completion is represented honestly.
+- [x] Tool results are captured.
+- [x] Important outcomes are verified.
+- [x] Step and workflow statuses remain accurate.
+- [x] Failures are visible and associated with the correct step.
+- [x] Safe retry or recovery is implemented for at least one demonstrated failure case.
+- [x] Partial completion is represented honestly.
 
 ### History and UX
 
-- [ ] Workflow history persists across page refreshes.
-- [ ] After execution, the real application screens (filtered list / report page) reflect the result and can be reopened by URL.
-- [ ] Users can inspect their own authorized workflow details.
-- [ ] Action events include timestamps and meaningful status information.
-- [ ] The main interface is responsive.
-- [ ] Core flows are keyboard accessible.
-- [ ] Loading, empty, error, and success states are implemented.
+- [x] Workflow history persists across page refreshes.
+- [x] After execution, the real application screens (filtered list / report page) reflect the result and can be reopened by URL.
+- [x] Users can inspect their own authorized workflow details.
+- [x] Action events include timestamps and meaningful status information.
+- [~] The main interface is responsive: layout uses responsive utilities; not tested on real mobile devices
+- [~] Core flows are keyboard accessible: verified: `/` focus, Enter submit, native form controls, skip link; no automated axe audit run
+- [x] Loading, empty, error, and success states are implemented.
 
 ### Submission readiness
 
-- [ ] The app is deployed and accessible.
-- [ ] Environment variables are documented without exposing secrets.
-- [ ] Demo data is seeded and reproducible.
-- [ ] The main demo works from a clean session.
-- [ ] The README matches the implemented functionality.
-- [ ] Known limitations are documented.
+- [ ] The app is deployed and accessible: not done: no hosted deployment yet. A Docker image is built and verified locally (see `demo-and-deployment.md`).
+- [x] Environment variables are documented without exposing secrets.
+- [x] Demo data is seeded and reproducible.
+- [x] The main demo works from a clean session.
+- [~] The README matches the implemented functionality: docs written before the build and re-checked against it; the status here is the source of truth
+- [x] Known limitations are documented.
 
 ## 12.3 Evidence to Capture
 
@@ -1459,7 +1464,7 @@ This is the final product, so everything below is in scope. The order exists to 
 
 Never cut verification or audit to fit a later item.
 
-## Phase 0 — Repository Inspection and Planning
+## Phase 0: Repository Inspection and Planning
 
 - Inspect the repository and existing code.
 - Identify the current framework and package manager.
@@ -1470,7 +1475,7 @@ Never cut verification or audit to fit a later item.
 
 **Exit condition:** Claude can explain the repository, proposed changes, and first end-to-end workflow before making large changes.
 
-## Phase 0.5 — Risk Spike (do before building the app)
+## Phase 0.5: Risk Spike (do before building the app)
 
 - Define the goal schema and run the 5 demo prompts plus 10 paraphrases through OpenAI, Gemini, and an Ollama model. Record schema-validity rate and latency.
 - Prove RLS with a user-scoped Supabase client on one table (Viewer cannot read what Analyst can).
@@ -1478,7 +1483,7 @@ Never cut verification or audit to fit a later item.
 
 **Exit condition:** goal extraction is reliable on at least one free/local provider, RLS works as designed, and the planner returns the expected minimal plans.
 
-## Phase 1 — Application Foundation
+## Phase 1: Application Foundation
 
 - Configure the application and TypeScript.
 - Establish the design system and layout.
@@ -1489,7 +1494,7 @@ Never cut verification or audit to fit a later item.
 
 **Exit condition:** A user can access the dashboard and view authorized demo data.
 
-## Phase 2 — Intent Processing
+## Phase 2: Intent Processing
 
 - Define intent schemas.
 - Integrate the LLM provider.
@@ -1500,7 +1505,7 @@ Never cut verification or audit to fit a later item.
 
 **Exit condition:** The application can turn the primary demo prompt into a valid, inspectable structured intent.
 
-## Phase 3 — Tool Registry and Workflow Planning
+## Phase 3: Tool Registry and Workflow Planning
 
 - Define tool contracts.
 - Implement the initial transaction tools.
@@ -1511,7 +1516,7 @@ Never cut verification or audit to fit a later item.
 
 **Exit condition:** A user can inspect a valid plan before it runs.
 
-## Phase 4 — Permission and Execution Engine
+## Phase 4: Permission and Execution Engine
 
 - Implement permission policies.
 - Implement server-side checks.
@@ -1522,7 +1527,7 @@ Never cut verification or audit to fit a later item.
 
 **Exit condition:** A permitted workflow performs real operations, and a prohibited operation is blocked.
 
-## Phase 5 — Verification, Recovery, and Audit
+## Phase 5: Verification, Recovery, and Audit
 
 - Add post-operation verification.
 - Add failure classification.
@@ -1533,7 +1538,7 @@ Never cut verification or audit to fit a later item.
 
 **Exit condition:** The application can demonstrate success, failure, and an honest partial-completion state.
 
-## Phase 6 — UX, Accessibility, and Deployment
+## Phase 6: UX, Accessibility, and Deployment
 
 - Polish the main workspace.
 - Improve workflow visualization.
@@ -1621,7 +1626,7 @@ Use deterministic fixtures where possible. LLM-based tests should also include s
 
 ---
 
-# 17. Instructions for Claude — Build the Project
+# 17. Instructions for Claude: Build the Project
 
 Claude should use this section as the working agreement for future implementation tasks.
 
@@ -1643,13 +1648,13 @@ Do not assume the repository is empty. Do not replace existing working code with
 
 Before substantial implementation, create or update:
 
-- `spec-doc.md` — functional and non-functional requirements.
-- `system-design.md` — architecture, components, boundaries, and data flow.
-- `database-design.md` — entities, relationships, constraints, and indexes.
-- `api-spec.md` — endpoints, schemas, errors, and authorization.
-- `demo-and-deployment.md` — seeded data, demo script, environment variables, and deployment steps.
-- `ai-orchestration.md` — intent extraction, structured plans, tool registry, and workflow execution.
-- `implementation-plan.md` — phased tasks and acceptance criteria.
+- `spec-doc.md`: functional and non-functional requirements.
+- `system-design.md`: architecture, components, boundaries, and data flow.
+- `database-design.md`: entities, relationships, constraints, and indexes.
+- `api-spec.md`: endpoints, schemas, errors, and authorization.
+- `demo-and-deployment.md`: seeded data, demo script, environment variables, and deployment steps.
+- `ai-orchestration.md`: intent extraction, structured plans, tool registry, and workflow execution.
+- `implementation-plan.md`: phased tasks and acceptance criteria.
 
 Keep these documents consistent with the README and actual code.
 
@@ -1728,7 +1733,7 @@ The project succeeds when it demonstrates all of the following in a real working
 **Build a working system, not just an impressive demo.**
 
 **Project:** AccessFlow  
-**Selected challenge:** SNH-WD-05 — WebIntentOS  
+**Selected challenge:** SNH-WD-05: WebIntentOS  
 **Core lifecycle:** Intent → Plan → Permission → Execution → Verification → Audit  
 **Initial domain:** Transaction analytics  
 **Primary goal:** A reliable hackathon implementation and a credible demonstration of full-stack, AI, security, and product-engineering skills.
@@ -1736,7 +1741,7 @@ The project succeeds when it demonstrates all of the following in a real working
 
 ---
 
-# Appendix A — Review Changelog (against the official WD-05 brief)
+# Appendix A: Review Changelog (against the official WD-05 brief)
 
 This revision added the following. Each item closes a gap against the official brief.
 
@@ -1752,7 +1757,7 @@ This revision added the following. Each item closes a gap against the official b
 10. **Security additions.** Maker–checker approval, prompt injection via data fields, UI-context spoofing, and optional hash-chained audit.
 11. **Process.** Added a capability coverage map (Section 1.6), P0/P1/P2 priority tiers, simplified demo-auth guidance, and the verbatim official brief (Appendix B).
 
-## Revision 2 — Design Re-evaluation
+## Revision 2: Design Re-evaluation
 
 Decisions received: the deadline was extended; providers are OpenAI API, Ollama and Gemini free tier; the database is Supabase. The design was then re-examined for optimality. Changes:
 
@@ -1767,7 +1772,7 @@ Decisions received: the deadline was extended; providers are OpenAI API, Ollama 
 
 ---
 
-# Appendix B — Official Problem Statement (verbatim)
+# Appendix B: Official Problem Statement (verbatim)
 
 > **SNH-WD-05 — WebIntentOS: Intent-Based Web Navigation**
 >

@@ -1,6 +1,59 @@
-# AccessFlow — Database Design (Supabase / PostgreSQL)
+# AccessFlow: Database Design (Supabase / PostgreSQL)
 
 Authoritative schema. Implemented in `supabase/migrations/`. RLS is enabled on every table. `has_perm(p)` is a `SECURITY DEFINER STABLE` function: true when `auth.uid()`'s role holds permission `p`.
+
+## Entity relationships
+
+```mermaid
+erDiagram
+  PROFILES ||--o{ WORKFLOWS : owns
+  PROFILES ||--o{ REPORTS : owns
+  PROFILES }o--o{ ROLE_PERMISSIONS : "role grants"
+  PRODUCTS ||--o{ TRANSACTIONS : "sold as"
+  TRANSACTIONS ||--o{ TRANSACTION_EVENTS : "gateway log"
+  WORKFLOWS ||--o{ WORKFLOW_STEPS : contains
+  WORKFLOWS ||--o{ APPROVALS : "needs"
+  WORKFLOW_STEPS ||--o{ APPROVALS : "gated by"
+  WORKFLOWS ||--o{ AUDIT_EVENTS : records
+  WORKFLOWS |o--o{ REPORTS : produces
+  PROFILES {
+    uuid id PK
+    text role "viewer, analyst, admin"
+  }
+  TRANSACTIONS {
+    uuid id PK
+    text reference UK
+    text status
+    text failure_reason
+    bool flagged
+    timestamptz archived_at
+  }
+  WORKFLOWS {
+    uuid id PK
+    text prompt
+    jsonb goal
+    text status
+    jsonb plan_meta
+  }
+  WORKFLOW_STEPS {
+    uuid id PK
+    int idx
+    text tool
+    text status
+    int_array deps
+  }
+  APPROVALS {
+    uuid id PK
+    text status
+    text input_hash
+    jsonb scope
+  }
+  AUDIT_EVENTS {
+    bigint id PK
+    text prev_hash
+    text hash
+  }
+```
 
 ## Tables
 
@@ -12,7 +65,7 @@ Authoritative schema. Implemented in `supabase/migrations/`. RLS is enabled on e
 
 **transactions** `id uuid pk`, `reference text unique` (e.g. `TXN-100234`), `amount_cents int` (line total before discount), `discount_cents int`, `quantity int`, `currency text default 'INR'`, `status text check in (succeeded, failed, pending, refunded)`, `failure_code text null`, `failure_reason text null` (normalized category), `product_id → products`, `customer_ref text` (opaque, e.g. `cust_7f3a`), `flagged bool default false`, `flag_note text`, `archived_at timestamptz null`, `created_at timestamptz`.
 Check: `status='failed'` ⇔ `failure_reason is not null`.
-Select: `has_perm('transactions:read') and archived_at is null`. Update (flag): `has_perm('transactions:flag')` — column-level: only `flagged, flag_note` via grant; archive: `has_perm('transactions:delete')` via the `archive_transactions` RPC (security invoker, checks perm, updates `archived_at`). Revoke default UPDATE; grant UPDATE(flagged, flag_note) to `authenticated`, and a policy per permission. Archive RPC is `SECURITY DEFINER` after an explicit `has_perm` check (documented exception).
+Select: `has_perm('transactions:read') and archived_at is null`. Update (flag): `has_perm('transactions:flag')`: column-level: only `flagged, flag_note` via grant; archive: `has_perm('transactions:delete')` via the `archive_transactions` RPC (security invoker, checks perm, updates `archived_at`). Revoke default UPDATE; grant UPDATE(flagged, flag_note) to `authenticated`, and a policy per permission. Archive RPC is `SECURITY DEFINER` after an explicit `has_perm` check (documented exception).
 Indexes: `(created_at desc)`, `(status, created_at desc)`, `(product_id, created_at desc)`, partial `(failure_reason) where status='failed'`, `(flagged) where flagged`.
 
 **transaction_events** `id bigserial pk`, `transaction_id → transactions`, `type text`, `gateway_message text`, `created_at`. Select: `has_perm('transactions:read_gateway')`. (Viewers get zero rows: field-level redaction by construction.) Index `(transaction_id, created_at)`.
@@ -35,7 +88,7 @@ Indexes: `(created_at desc)`, `(status, created_at desc)`, `(product_id, created
 * `tx_stats(p_from, p_to, p_product uuid[])` → one row: `total, succeeded, failed, pending, refunded, volume_cents` (succeeded only), plus `tx_daily(p_from,p_to,p_product)` → `(day date, total, failed)` in `APP_TIMEZONE` passed as `p_tz`.
 * `product_metrics(p_from, p_to, p_product uuid[])` → per product: `units` (sum quantity, succeeded), `orders` (count succeeded), `gross_cents` (sum amount, succeeded), `discount_cents` (sum, succeeded), `refunded_cents` (sum amount, refunded), `net_cents = gross − discount − refunded`, `failed_count`.
 * `count_transactions(p_from,p_to,p_status,p_product uuid[],p_flagged bool,p_q text)` used by tool verification and scope estimates.
-* `archive_transactions(ids uuid[])` — see above.
+* `archive_transactions(ids uuid[])`: see above.
 * `has_perm(text)`.
 
 Metric definitions (documented to avoid inconsistent comparisons): *units* = quantity on succeeded transactions; *orders* = succeeded transactions; *gross* = succeeded `amount_cents`; *discount* = succeeded `discount_cents`; *refunded* = `amount_cents` of refunded transactions; *net* = gross − discount − refunded; *success rate* = succeeded / (succeeded + failed).

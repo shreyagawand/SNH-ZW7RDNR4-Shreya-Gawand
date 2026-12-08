@@ -1,4 +1,4 @@
-# AccessFlow — Implementation Plan
+# AccessFlow: Implementation Plan
 
 Build vertically; a runnable app at every phase. The status column is updated as work completes (never marked done without evidence).
 
@@ -17,15 +17,15 @@ Build vertically; a runnable app at every phase. The status column is updated as
 
 ## 2. Scripts
 
-`dev`, `build`, `start`, `typecheck`, `test` (`node --test`), `db:start`, `db:reset` (apply migrations), `seed`, `eval`, `e2e` (Playwright).
+`dev`, `build`, `start`, `typecheck`, `lint` / `lint:fix` (ESLint, Next.js and TypeScript presets), `test` (`node --test`), `db:start`, `db:reset` (apply migrations), `seed`, `eval`, `e2e` (Playwright; builds into `.next-e2e` so it never disturbs a running `next dev`). Docker: see [demo-and-deployment.md](demo-and-deployment.md).
 
 ## 3. Environment variables (`.env.local`, see `.env.example`)
 
-`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `APP_TIMEZONE`, `LLM_PROVIDERS`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `OLLAMA_URL`, `OLLAMA_MODEL`.
+`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` (server only), `APP_TIMEZONE`, `LLM_PROVIDERS`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_BASE_URL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `OLLAMA_URL`, `OLLAMA_MODEL`, and optionally `SUPABASE_INTERNAL_URL` (see [demo-and-deployment.md](demo-and-deployment.md)).
 
 ## 4. Conventions
 
-TypeScript strict; Zod at every boundary; no business logic in route handlers or components; engine never imports host; Tailwind only (no component library); no dependency added without a reason recorded here. Dependencies: `next react react-dom @supabase/supabase-js @supabase/ssr zod tailwindcss`; dev: `typescript @types/* @playwright/test`. LLM providers use `fetch` (no SDK).
+TypeScript strict; ESLint clean (`npm run lint`), with `any` allowed only through the documented `Json` alias in `src/lib/json.ts` for validated JSON payloads; no em dashes in code, docs or UI copy; Zod at every boundary; no business logic in route handlers or components; engine never imports host; Tailwind only (no component library); no dependency added without a reason recorded here. Dependencies: `next react react-dom @supabase/supabase-js @supabase/ssr zod tailwindcss`; dev: `typescript @types/* @playwright/test`. LLM providers use `fetch` (no SDK).
 
 ## 5. Test plan (maps to README §15 and spec FR ids)
 
@@ -35,4 +35,14 @@ E2E (Playwright): login, run the primary prompt, see the plan and live steps, la
 
 ## 6. Status
 
-Updated in `README.md` §12.2 checklist and at the end of the build in this file.
+Phases 0–6 built and verified locally (2026-12-06):
+- `npm run typecheck`, `npm run lint` and `npm run build` clean.
+- Docker image builds, is healthy, and serves login plus the primary workflow against local Supabase.
+- `npm test`: 30 tests (unit + integration against local Supabase) pass.
+- `npm run e2e`: 10 Playwright tests pass (primary journey, manual baseline, permissions, clarification, two-user approval with Realtime, fault once/persistent + retry, compare + export, keyboard).
+- `npm run eval -- offline`: 44/44 on the golden set (written alongside the parser, so optimistic). Real providers print "not configured" until keys are set; their accuracy is unmeasured.
+Phase 7 partial: no deployment, no axe/mobile audit. See README §12.2 for item-level status.
+
+
+## 7. Competitive review additions
+See `docs/competitive-review.md`: plan graph, voice input, impact stat and permission matrix were added after reviewing peer repos; the remaining gaps are listed there.

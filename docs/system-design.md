@@ -1,8 +1,24 @@
-# AccessFlow — System Design
+# AccessFlow: System Design
 
 Modular monolith: one Next.js app (App Router, Node runtime) + Supabase (Postgres, Auth, Realtime). No other services.
 
 ## 1. Layers and code layout
+
+```mermaid
+flowchart LR
+  B["Browser<br/>shell, intent bar, workflow panel"] -->|"REST + session cookie"| API["Next.js route handlers<br/>src/app/api"]
+  B -. "Realtime (RLS applies)" .-> DB
+  API --> SVC["host/service.ts<br/>plan, execute, clarify, cancel"]
+  SVC --> LLM["llm/<br/>goal extraction only"]
+  SVC --> HOST["host/<br/>resolve, instantiate, tools"]
+  SVC --> ENG["engine/<br/>planner, policy, executor, audit"]
+  HOST --> ENG
+  ENG --> DB[("Supabase Postgres<br/>RLS, audit hash chain")]
+  HOST --> DB
+  LLM --> PRV["OpenAI / Gemini / Ollama<br/>or offline parser"]
+```
+
+The `engine/` layer is application-agnostic; everything specific to payments and sales lives in `host/`.
 
 ```
 src/
@@ -52,34 +68,128 @@ Why: shortest plan by construction, reproducible and testable without a model, a
 
 ## 3. Request flow
 
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant UI as Browser
+  participant API as /api/workflows
+  participant L as LLM layer
+  participant H as host (resolve, instantiate)
+  participant E as engine (planner, policy, executor)
+  participant DB as Supabase
+  U->>UI: types a goal
+  UI->>API: POST /plan {prompt, uiContext, idempotencyKey}
+  API->>DB: insert workflow (DRAFT) and audit
+  API->>L: interpret(prompt)
+  L-->>API: validated Goal (provider chain)
+  API->>H: resolve(goal)
+  alt a choice is needed
+    H-->>API: clarification
+    API-->>UI: AWAITING_CLARIFICATION
+  else unsupported
+    H-->>API: unsupported
+    API-->>UI: FAILED (UNSUPPORTED_INTENT)
+  else resolved
+    H->>E: instantiate, then plan (agent and manual)
+    E->>E: policy.evaluate each step
+    E->>DB: insert steps, plan_meta, audit events
+    API-->>UI: PLANNED, AWAITING_APPROVAL or BLOCKED
+  end
+  UI->>API: POST /execute (requester's own session)
+  loop each step in order
+    API->>E: permission re-check, run tool, verify
+    E->>DB: user-scoped read or write, step status
+    DB-->>UI: Realtime row change
+  end
+  API-->>UI: COMPLETED with open_view href
+  UI->>UI: router.push(href)
 ```
-Browser ── POST /api/workflows/plan {prompt, uiContext, idempotencyKey}
-  1 auth (Supabase JWT) → user, role, permissions
-  2 validate payload (Zod); idempotency lookup
-  3 INSERT workflow (service role) status DRAFT; audit workflow.created
-  4 llm.interpret(prompt, uiContext) → Goal (provider chain)           audit intent.interpreted
-  5 host.resolve(goal, ctx) → resolved goal | clarification | unsupported
-        clarification → status AWAITING_CLARIFICATION, audit, return
-        unsupported   → status FAILED(code UNSUPPORTED_INTENT), audit, return
-  6 host.instantiate → engine.plan (agent + human)                     audit plan.created
-  7 policy.evaluate each step                                          audit policy.decision×N
-  8 INSERT steps; workflow status PLANNED | AWAITING_APPROVAL(*) | BLOCKED
-Browser ◄─ workflow + steps + plan_meta
-Browser ── POST /api/workflows/:id/execute        (requester's own session)
-  executor loops steps in order (see §5); Realtime pushes row changes to the panel
-  on COMPLETED the client applies the open_view href via router.push
-```
+
+Server steps in order: authenticate (Supabase JWT), validate the payload (Zod) and look up the idempotency key, insert the workflow with the service role, interpret, resolve, plan, evaluate policy per step, persist. Each stage writes an audit event (`workflow.created`, `intent.interpreted`, `plan.created`, `policy.decision` per step).
+
 (*) Approval is requested lazily: the plan marks the step `needs_approval`; the approval row is created when execution reaches it (or immediately on `execute`). The UI shows "needs approval" in the plan.
 
 ## 4. State machines (explicit transitions, enforced in `engine/state.ts`)
 
-Workflow: `DRAFT → AWAITING_CLARIFICATION | PLANNED | BLOCKED | FAILED`; `AWAITING_CLARIFICATION → PLANNED | BLOCKED | FAILED`; `PLANNED → RUNNING | CANCELLED`; `RUNNING → COMPLETED | PARTIALLY_COMPLETED | FAILED | AWAITING_APPROVAL`; `AWAITING_APPROVAL → RUNNING | REJECTED | CANCELLED`; `PARTIALLY_COMPLETED | FAILED → RUNNING` (manual retry of retry-safe steps only).
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> DRAFT
+  DRAFT --> AWAITING_CLARIFICATION
+  DRAFT --> PLANNED
+  DRAFT --> BLOCKED
+  DRAFT --> FAILED
+  AWAITING_CLARIFICATION --> PLANNED
+  AWAITING_CLARIFICATION --> BLOCKED
+  AWAITING_CLARIFICATION --> FAILED
+  PLANNED --> RUNNING
+  PLANNED --> CANCELLED
+  RUNNING --> COMPLETED
+  RUNNING --> PARTIALLY_COMPLETED
+  RUNNING --> FAILED
+  RUNNING --> AWAITING_APPROVAL
+  AWAITING_APPROVAL --> RUNNING
+  AWAITING_APPROVAL --> REJECTED
+  AWAITING_APPROVAL --> CANCELLED
+  PARTIALLY_COMPLETED --> RUNNING: manual retry (retry-safe steps only)
+  FAILED --> RUNNING: manual retry (retry-safe steps only)
+  COMPLETED --> [*]
+  BLOCKED --> [*]
+  REJECTED --> [*]
+  CANCELLED --> [*]
+```
 
-Step: `PENDING → RUNNING | AWAITING_APPROVAL | BLOCKED | SKIPPED`; `AWAITING_APPROVAL → PENDING (approved) | BLOCKED (rejected)`; `RUNNING → EXECUTED | FAILED`; `EXECUTED → VERIFIED | UNCERTAIN | FAILED`; `FAILED → RUNNING` (retry). `BLOCKED` never goes to `RUNNING` without a new policy decision.
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> PENDING
+  PENDING --> RUNNING
+  PENDING --> AWAITING_APPROVAL
+  PENDING --> BLOCKED
+  PENDING --> SKIPPED
+  AWAITING_APPROVAL --> PENDING: approved
+  AWAITING_APPROVAL --> BLOCKED: rejected
+  RUNNING --> EXECUTED
+  RUNNING --> FAILED
+  EXECUTED --> VERIFIED
+  EXECUTED --> UNCERTAIN
+  EXECUTED --> FAILED
+  FAILED --> RUNNING: retry
+  VERIFIED --> [*]
+```
+
+`VERIFIED` is the only success state. `BLOCKED` never goes to `RUNNING` without a new policy decision.
 
 Workflow status after a run: all steps `VERIFIED` → `COMPLETED`; any `AWAITING_APPROVAL` → `AWAITING_APPROVAL`; otherwise some `VERIFIED` + any non-verified → `PARTIALLY_COMPLETED`; none verified → `FAILED`.
 
 ## 5. Executor algorithm
+
+```mermaid
+flowchart TD
+  A["Claim: atomic UPDATE to RUNNING<br/>(only if status allows and caller owns it)"] -->|"0 rows"| X["409 conflict"]
+  A --> B{"Next step?"}
+  B -->|"none left"| Z["Finalize workflow status"]
+  B --> C{"Already VERIFIED?"}
+  C -->|yes| B
+  C -->|no| D{"All dependencies VERIFIED?"}
+  D -->|no| S["SKIPPED"] --> B
+  D -->|yes| E["Fresh permission load + policy.evaluate<br/>(re-estimates scope)"]
+  E -->|deny| K["BLOCKED"] --> B
+  E -->|approval| F{"Approved approval with<br/>same input hash and scope?"}
+  F -->|no| G["Create pending approval<br/>step AWAITING_APPROVAL, stop"] --> Z
+  F -->|yes| H
+  E -->|allow| H["Run tool with the user-scoped client<br/>15 s timeout"]
+  H -->|error| I{"Retryable and attempts left?"}
+  I -->|yes| H
+  I -->|no| J["FAILED with error code"] --> B
+  H --> V["Verify by read-back or recount"]
+  V -->|verified| OK["VERIFIED"] --> B
+  V -->|mismatch| J2["FAILED: VERIFICATION_FAILED"] --> B
+  V -->|"verify threw"| U["UNCERTAIN"] --> B
+```
+
+Reference pseudo-code:
 
 ```
 claim: UPDATE workflows SET status='RUNNING' WHERE id=? AND status IN (PLANNED, AWAITING_APPROVAL, PARTIALLY_COMPLETED, FAILED) AND user_id = me   → 0 rows ⇒ 409
@@ -130,4 +240,4 @@ Approval row stores `input_hash = sha256(canonical(input))` and `scope = {count}
 
 ## 11. Runtime and deployment
 
-Node.js runtime on Vercel (Fluid Compute); execute requests may run up to the platform default (300 s) — a workflow normally finishes in seconds. Environment variables are in `demo-and-deployment.md`.
+Node.js runtime on Vercel (Fluid Compute) or the Docker image (Next.js standalone server); execute requests may run up to the platform default (300 s), a workflow normally finishes in seconds. Topology, environment variables and Docker usage are in [demo-and-deployment.md](demo-and-deployment.md).
