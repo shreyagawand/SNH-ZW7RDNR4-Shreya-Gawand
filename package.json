@@ -5,19 +5,35 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "node --env-file=.env.local --import tsx --test tests/*.test.ts",
+    "db:start": "supabase start -x studio,imgproxy,edge-runtime,vector,logflare,storage-api,mailpit,postgres-meta,supavisor",
+    "db:reset": "supabase db reset",
+    "seed": "node --env-file=.env.local --import tsx scripts/seed.ts",
+    "eval": "node --env-file=.env.local --import tsx scripts/eval.mts",
+    "e2e": "node --env-file=.env.local ./node_modules/@playwright/test/cli.js test",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "next": "16.5.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5"
   }
 }
